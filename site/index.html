@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>A11 WHX: M2 Competition</title>
+<meta name="claude:search" content="A walk-around 3D scene of a blue BMW M2 Competition with the plate A11 WHX, parked on a race grid at golden hour. Walk with keys or a thumb stick, open the doors, switch the lights on, sit inside, and view Blender stills. Similar to a virtual car showroom or a photo mode.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff;--glass:rgba(10,18,28,.62);--blue:#2f8fd6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b232c;color:var(--ink);font:500 16px/1.4 "Barlow Semi Condensed",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:600 16px/1 "Barlow Semi Condensed",system-ui,sans-serif;color:var(--ink);background:none;border:0;min-height:44px;padding:0 14px;border-radius:8px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.12)}button:focus-visible{outline:3px solid #fff;outline-offset:-3px}button[aria-pressed=true]{background:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#load{position:fixed;inset:0;z-index:9;background:linear-gradient(#3c6ea8,#b9a68c 62%,#2b2e32 62.2%);display:grid;place-content:center;justify-items:center;gap:18px;transition:opacity .7s}
+#plate{background:#f3f4f1;color:#111;font:700 clamp(44px,13vw,84px)/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.04em;padding:.12em .3em .16em .75em;border-radius:8px;position:relative;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+#plate::before{content:"";position:absolute;inset:0 auto 0 0;width:.48em;background:#143c98;border-radius:8px 0 0 8px}
+#bar{width:min(320px,70vw);height:6px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}#bar i{display:block;height:100%;width:0;background:#fff}
+#load p{margin:0;text-align:center;padding:0 20px;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+</style>
+<div id="load"><div id="plate">A11 WHX</div><div id="bar"><i></i></div><p id="msg">Rolling onto the grid</p></div>
+<canvas id="c" tabindex="0" aria-label="3D scene. Use W A S D or arrow keys to walk, drag to look around."></canvas>
+<style>
+#ui{position:fixed;z-index:4;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;background:var(--glass);backdrop-filter:blur(10px);padding:5px;border-radius:12px;width:max-content;max-width:calc(100vw - 16px)}
+#views{position:fixed;z-index:5;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--glass);backdrop-filter:blur(10px);border-radius:12px;padding:5px;display:grid;grid-template-columns:repeat(4,auto)}
+#hint{position:fixed;z-index:3;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--glass);border-radius:10px;padding:9px 14px;width:max-content;max-width:calc(100vw - 32px);text-align:center;transition:opacity .8s}
+#stick{position:fixed;z-index:3;left:22px;bottom:calc(96px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;background:rgba(10,18,28,.34);border:2px solid rgba(255,255,255,.45);touch-action:none;display:none}
+#stick i{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.85)}
+[hidden]{display:none!important}
+@media(pointer:coarse){#stick.on{display:block}}
+@media(max-width:560px){#ui button{padding:0 9px}#ui{gap:1px}#views{grid-template-columns:repeat(3,auto)}}
+#gal{position:fixed;inset:0;z-index:8;background:#0d1319;display:flex;flex-direction:column}
+#gal .s{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-height:0}
+#gal figure{flex:0 0 100%;margin:0;scroll-snap-align:center;display:grid;place-items:center;padding:56px 0 12px}
+#gal img{max-width:100%;max-height:calc(100vh - 150px);object-fit:contain}
+#gal .t{display:flex;justify-content:center;gap:6px;padding:8px 8px calc(14px + env(safe-area-inset-bottom))}
+#gx{position:absolute;right:10px;top:calc(8px + env(safe-area-inset-top));background:var(--glass)}
+</style>
+<div id="hint"></div>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="views" hidden></div>
+<div id="ui" role="toolbar" aria-label="Scene controls">
+<button id="bmode" aria-pressed="false">Orbit</button><button id="bviews" aria-expanded="false">Views</button><button id="bdoors" aria-pressed="false">Doors</button><button id="blights" aria-pressed="true">Lights</button><button id="bstills" hidden>Stills</button></div>
+<div id="gal" hidden><button id="gx">Close</button><div class="s"></div><div class="t"><button id="gp">Previous</button><button id="gn">Next</button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script>
+</body></html>
