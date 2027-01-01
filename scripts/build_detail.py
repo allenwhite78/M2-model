@@ -8,7 +8,8 @@ def inner(o,mat='Headliner'):
         n,d=SK.normal(np.array(p.center)); q=np.dot(n,p.normal)
         if d>.008 and q<-.3: p.material_index=k
         elif wall and q<.985 and max(vd[i] for i in p.vertices)>.0012 and not arch(p.center): p.material_index=g
-for o in (B,DR,L,H): inner(o)
+for o in (B,DR,L): inner(o)
+inner(H,'PaintInner')
 def disk(c,fr,r,name,mat,off=0,seg=48):
     a=np.arange(seg)*2*math.pi/seg; uv=fr.to([c])[0]+r*np.c_[np.cos(a),np.sin(a)]; w=fr.w(np.array([c]))[0]+off
     o=mk(name,fr.back(uv,np.full(seg,w)),[list(range(seg))],mat); return o
@@ -188,6 +189,7 @@ for nm,xc,TR_,TW,yo,dr,ang in(('wheelF_L',1.3465,.327,.232,.888,.198,195 if 1 el
 for o in list(WH): WH.append(mirror(o))
 # mirrored caliper text reads backwards -> drop on right side
 exec(open('work/build_interior.py').read())
+exec(open('work/build_engine.py').read())
 # ================= hierarchy
 C.view_layer.update()
 for o in list(bpy.data.objects):
@@ -200,6 +202,8 @@ DOOR+=MIR+HND+DCARD
 C.view_layer.update()
 hL=empty('DOOR_L',(.660,.800,.62)); hR=empty('DOOR_R',(.660,-.800,.62)); C.view_layer.update()
 for o in DOOR: r=mirror(o); parent(o,hL); parent(r,hR)
+hO=empty('HOOD',(.78,0,.93)); C.view_layer.update()
+for o in [H]+HOODP: parent(o,hO)
 for o in WH:
     v=verts(o); 
 for ax,x in(('F',1.3465),('R',-1.3465)):

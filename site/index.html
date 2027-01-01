@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>A11 WHX: M2 Competition</title>
-<meta name="claude:search" content="A walk-around 3D scene of a blue BMW M2 Competition with the plate A11 WHX, parked on a race grid at golden hour. Walk with keys or a thumb stick, open the doors, switch the lights on, sit inside, and view Blender stills. Similar to a virtual car showroom or a photo mode.">
+<meta name="claude:search" content="A walk-around 3D scene of a blue BMW M2 Competition with the plate A11 WHX, parked on a race grid at golden hour. Walk with keys or a thumb stick, open the doors and bonnet to see the engine, switch the lights on, sit inside, and view Blender stills. Similar to a virtual car showroom or a photo mode.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -30,7 +30,7 @@ button:hover{background:rgba(255,255,255,.12)}button:focus-visible{outline:3px s
 #stick i{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.85)}
 [hidden]{display:none!important}
 @media(pointer:coarse){#stick.on{display:block}}
-@media(max-width:560px){#ui button{padding:0 9px}#ui{gap:1px}#views{grid-template-columns:repeat(3,auto)}}
+@media(max-width:560px){#ui button{padding:0 7px;font-size:15px}#ui{gap:1px}#views{grid-template-columns:repeat(3,auto)}}
 #gal{position:fixed;inset:0;z-index:8;background:#0d1319;display:flex;flex-direction:column}
 #gal .s{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-height:0}
 #gal figure{flex:0 0 100%;margin:0;scroll-snap-align:center;display:grid;place-items:center;padding:56px 0 12px}
@@ -42,7 +42,7 @@ button:hover{background:rgba(255,255,255,.12)}button:focus-visible{outline:3px s
 <div id="stick" aria-hidden="true"><i></i></div>
 <div id="views" hidden></div>
 <div id="ui" role="toolbar" aria-label="Scene controls">
-<button id="bmode" aria-pressed="false">Orbit</button><button id="bviews" aria-expanded="false">Views</button><button id="bdoors" aria-pressed="false">Doors</button><button id="blights" aria-pressed="true">Lights</button><button id="bstills" hidden>Stills</button></div>
+<button id="bmode" aria-pressed="false">Orbit</button><button id="bviews" aria-expanded="false">Views</button><button id="bdoors" aria-pressed="false">Doors</button><button id="bhood" aria-pressed="false">Bonnet</button><button id="blights" aria-pressed="true">Lights</button><button id="bstills">Stills</button></div>
 <div id="gal" hidden><button id="gx">Close</button><div class="s"></div><div class="t"><button id="gp">Previous</button><button id="gn">Next</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <script type="module" src="app.js"></script>

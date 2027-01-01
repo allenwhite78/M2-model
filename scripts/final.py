@@ -34,16 +34,25 @@ cd=bpy.data.cameras.new('c'); cam=bpy.data.objects.new('c',cd); sc.collection.ob
 r=sc.render; r.engine='CYCLES'; c=sc.cycles; c.samples=smp; c.use_denoising=True; c.max_bounces=8; c.transparent_max_bounces=16; c.transmission_bounces=8; c.sample_clamp_indirect=6; c.use_adaptive_sampling=True; c.adaptive_threshold=.02; c.caustics_reflective=False; c.caustics_refractive=False
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=float(os.environ.get('EXP','.15'))
 r.resolution_x=W; r.resolution_y=int(W*9/16)
-P={'hero':((5.6,3.1,1.02),(.45,-.05,.62),42,3.2),'front':((6.0,-1.6,.75),(.6,-.05,.66),45,4),'rear':((-5.5,3.0,1.25),(-.4,-.05,.64),42,4),'rear2':((-5.4,-2.7,1.05),(-.5,0,.66),42,4),'side':((.3,8.6,1.15),(0,0,.66),50,5.6),'high':((7.6,-5.2,3.2),(-.6,-.2,.4),35,5.6),'wheel':((-2.55,2.35,.62),(-1.32,.84,.40),52,3.5),'nose':((3.75,1.25,.78),(1.95,.28,.55),50,3.5),'cab':((-.50,-1.60,1.30),(.30,-.12,.74),27,8),'lamp':((-3.7,1.75,1.0),(-2.05,.62,.80),58,3.5)}
+P={'bay':((3.05,-.55,1.75),(1.35,-.02,.78),34,8),'bayt':((2.25,.0,1.62),(1.36,0,.80),24,9),'hoodup':((5.2,2.9,1.35),(.7,-.05,.85),40,5),'hero':((5.6,3.1,1.02),(.45,-.05,.62),42,3.2),'front':((6.0,-1.6,.75),(.6,-.05,.66),45,4),'rear':((-5.5,3.0,1.25),(-.4,-.05,.64),42,4),'rear2':((-5.4,-2.7,1.05),(-.5,0,.66),42,4),'side':((.3,8.6,1.15),(0,0,.66),50,5.6),'high':((7.6,-5.2,3.2),(-.6,-.2,.4),35,5.6),'wheel':((-2.55,2.35,.62),(-1.32,.84,.40),52,3.5),'nose':((3.75,1.25,.78),(1.95,.28,.55),50,3.5),'cab':((-.50,-1.60,1.30),(.30,-.12,.74),27,8),'lamp':((-3.7,1.75,1.0),(-2.05,.62,.80),58,3.5)}
 def lights(on):
     for n,v in(('LightRing',14),('LightBrow',1.4),('TailLamp',5),('Gauges',1.5),('Screen',1.5),('StartLight',9)):
         m=bpy.data.materials.get(n)
         if not on and n in('LightBrow','LightRing'): v=.10; 
         for b in m.node_tree.nodes:
             if b.type=='BSDF_PRINCIPLED': b.inputs['Emission Strength'].default_value=v if (on or n in('LightBrow','LightRing')) else 0
+def strut(op):
+    for o in [o for o in bpy.data.objects if o.name.startswith('ST_')]: bpy.data.objects.remove(o)
+    if not op: return
+    bpy.context.view_layer.update(); Mh=bpy.data.objects['HOOD'].matrix_world
+    for s_ in(1,-1):
+        a=Vector((.93,s_*.655,.83)); b=Mh@Vector((1.22-.78,s_*.640,.880-.93))
+        for r_,u0,u1,m_ in((.0105,0,.55,'BlackSatin'),(.005,.5,1,'Silver')):
+            p0=a.lerp(b,u0);p1=a.lerp(b,u1); bpy.ops.mesh.primitive_cylinder_add(radius=r_,depth=(p1-p0).length,location=(p0+p1)/2); o=bpy.context.object; o.name='ST_'; o.rotation_euler=(p1-p0).to_track_quat('Z','Y').to_euler(); o.data.materials.append(bpy.data.materials[m_])
 for v in views:
-    n=v.rstrip('*+'); lights('*' in v)
+    n=v.rstrip('*+h') if v not in P else v; lights('*' in v)
     for s_,nm in((1,'DOOR_L'),(-1,'DOOR_R')): bpy.data.objects[nm].rotation_euler=(0,0,s_*math.radians(-58) if '+' in v and s_<0 else 0)
     ilo.hide_render='+' not in v
+    ho=bpy.data.objects['HOOD']; op='h' in v[len(n):]; ho.rotation_euler=(0,math.radians(-58) if op else 0,0); ho.location=(.78+(.05 if op else 0),0,.93+(.075 if op else 0)); strut(op)
     p,t,f,st=P[n]; cam.location=p; cam.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler(); cd.lens=f; cd.dof.use_dof=True; cd.dof.aperture_fstop=st; cd.dof.focus_distance=(Vector(t)-Vector(p)).length-.7; cd.clip_end=2000
     r.filepath=f'{out}_{n}.png'; bpy.ops.render.render(write_still=True)

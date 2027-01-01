@@ -8,8 +8,8 @@ def extr(prof,ys,name,mat,scale=None):
         for x,z in prof: dx,dz=(scale(y) if scale else (0,0)); Vv.append((x+dx,y,z+dz))
     return mk(name,Vv,[[i*k+j,i*k+j+1,(i+1)*k+j+1,(i+1)*k+j] for i in range(len(ys)-1) for j in range(k-1)],mat)
 # floor, tunnel, bulkheads
-bx((-.35,0,.235),(2.6,1.42,.03),.01,'Carpet'); bx((1.03,0,.55),(.03,1.45,.70),.01,'Dark'); bx((.92,0,.33),(.25,1.4,.02),.005,'Carpet',(0,-.7,0))
-bx((1.47,0,.50),(.86,.92,.46),.02,'Dark'); bx((-1.62,0,.62),(.60,1.30,.62),.02,'Dark'); bx((0,0,.205),(3.9,1.25,.012),.004,'Dark')
+bx((-.35,0,.235),(2.6,1.42,.03),.01,'Carpet'); bx((.90,0,.53),(.03,1.40,.66),.01,'Dark'); bx((.92,0,.33),(.25,1.4,.02),.005,'Carpet',(0,-.7,0))
+bx((1.47,0,.36),(.86,.92,.24),.02,'Dark'); bx((-1.62,0,.62),(.60,1.30,.62),.02,'Dark'); bx((0,0,.205),(3.9,1.25,.012),.004,'Dark')
 # parcel shelf
 bx((-1.43,0,1.000),(.52,1.16,.03),.012,'DashSoft')
 # dash

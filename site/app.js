@@ -33,7 +33,7 @@ const model = async f => { total++; const r = await fetch(f); if (!r.ok) throw n
 const names = {asphalt: 1, asphalt_n: 0, asphalt_r: 0, grass: 1, grass_n: 0, concrete: 1, boards: 1, pit: 1};
 const T = {}; const jobs = Object.entries(names).map(([n, s]) => tex(n + '.jpg', !!s).then(t => T[n] = t));
 for (const [n, s] of Object.entries({rubber: 1, line: 1, fence: 1, roadpaint: 1, contact: 1, badge_rear: 1, badge_wheel: 1, plate_front: 1, plate_rear: 1, gauges: 1, screen: 1, tail_em: 1, tyre_n: 0})) jobs.push(tex(n + '.png', !!s).then(t => T[n] = t));
-jobs.push(tex('tail.jpg').then(t => T.tail = t), tex('sky.jpg').then(t => T.sky = t), tex('skygain.png', false).then(t => T.gain = t));
+jobs.push(tex('engine.jpg').then(t => T.engine = t), tex('tail.jpg').then(t => T.tail = t), tex('sky.jpg').then(t => T.sky = t), tex('skygain.png', false).then(t => T.gain = t));
 let car, track, eRGB, eE;
 jobs.push(model('car.json').then(g => car = g), model('track.json').then(g => track = g), pixels('env_rgb.png').then(p => eRGB = p), pixels('env_e.png').then(p => eE = p));
 await Promise.all(jobs);
@@ -104,32 +104,37 @@ function carMat(src, geo) {
     if (n === 'Gauges') { set('gauges', 'gauges'); L.inside.push(m); } if (n === 'Screen') { set('screen', 'screen'); L.inside.push(m); }
     if (n === 'TailLamp') { set('tail', 'tail_em'); L.tail = m; } if (n === 'Tyre') { m.normalMap = T.tyre_n; m.normalScale.set(1.2, 1.2); }
     if (/LightRing|LightBrow/.test(n)) { m.emissive.setRGB(1, .97, .92); L.ring.push([m, n === 'LightRing' ? 7 : 1.1]); }
+    if (/^Engine/.test(n)) { set('engine'); m.color.setScalar(1.45); }
     if (n === 'MirrorGlass') m.color.setRGB(.8, .83, .86);
   }
   m.name = n; m.envMap = local; m.envMapIntensity = 1.0; done_.set(n, m); return m;
 }
-const doors = {}; car.traverse(o => { if (/^DOOR_/.test(o.name)) doors[o.name.slice(5)] = o; if (!o.isMesh) return; const g = /^Glass/.test(o.material.name); o.material = carMat(o.material, o.geometry); o.castShadow = !g; o.receiveShadow = !g; if (g) o.renderOrder = 10; });
+let hood; const doors = {}; car.traverse(o => { if (o.name === 'HOOD') hood = o; if (/^DOOR_/.test(o.name)) doors[o.name.slice(5)] = o; if (!o.isMesh) return; const g = /^Glass/.test(o.material.name); o.material = carMat(o.material, o.geometry); o.castShadow = !g; o.receiveShadow = !g; if (g) o.renderOrder = 10; });
 scene.add(car);
 const base = {}; for (const k in doors) base[k] = doors[k].quaternion.clone();
+const hoodP = hood.position.clone(), hoodQ = hood.quaternion.clone(), struts = [1, -1].map(s => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(.0105, .0105, 1, 14), done_.get('BlackSatin')), b = new THREE.Mesh(new THREE.CylinderGeometry(.005, .005, 1, 10), new THREE.MeshStandardMaterial({color: 0xb8bcc0, metalness: 1, roughness: .25, envMap: local})); g.add(a, b); g.visible = false; scene.add(g); return {g, a, b, p: new THREE.Vector3(.93, .83, -s * .655), q: new THREE.Vector3(.44, -.05, -s * .64)}; });
+for (const s of struts) { const m = s.a.material.clone(); m.onBeforeCompile = () => {}; m.vertexColors = false; s.a.material = m; }
+const poseHood = k => { hood.position.set(hoodP.x + .05 * k, hoodP.y + .075 * k, hoodP.z); hood.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), k * 1.012).multiply(hoodQ); hood.updateMatrixWorld(true); for (const s of struts) { s.g.visible = k > .05; const e = s.q.clone(); hood.localToWorld(e); const d = e.clone().sub(s.p), l = d.length(); d.normalize(); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); const body = Math.min(.21, l * .8); s.a.quaternion.copy(q); s.b.quaternion.copy(q); s.a.scale.y = body; s.a.position.copy(s.p).addScaledVector(d, body / 2); s.b.scale.y = Math.max(.01, l - body * .5); s.b.position.copy(s.p).addScaledVector(d, body * .5 + s.b.scale.y / 2); } };
 const spots = [.6, -.6].map(z => { const s = new THREE.SpotLight(0xfff2dc, 0, 26, .42, .7, 1.4); s.position.set(1.95, .62, z); s.target.position.set(12, -.2, z * 1.6); scene.add(s, s.target); return s; });
 const red = new THREE.PointLight(0xff2010, 0, 3.4, 2); red.position.set(-3.5, .3, 0); scene.add(red);
 const cabin = new THREE.PointLight(0xffe2c0, 0, 2.6, 1.6); cabin.position.set(.05, 1.2, 0); scene.add(cabin);
 
 // ---------- state
-let lightsOn = true, wantDoor = 0, door = 0, mode = 'walk', sitting = false;
+let lightsOn = true, wantDoor = 0, door = 0, wantHood = 0, hoodK = 0, mode = 'walk', sitting = false;
 const setLights = v => { lightsOn = v; $('blights').setAttribute('aria-pressed', v); for (const [m, k] of L.ring) m.emissiveIntensity = v ? k : .05; L.tail.emissiveIntensity = v ? 3.2 : 0; L.inside.forEach(m => m.emissiveIntensity = v ? 1.1 : .15); spots.forEach(s => s.intensity = v ? 26 : 0); red.intensity = v ? .22 : 0; if (startLamp) { startLamp.emissive.set(0xff1408); startLamp.emissiveIntensity = v ? 7 : 0; } };
 const setDoors = v => { wantDoor = v; $('bdoors').setAttribute('aria-pressed', !!v); };
+const setHood = v => { wantHood = v; $('bhood').setAttribute('aria-pressed', !!v); };
 setLights(true);
 
 // ---------- cameras
 const pos = new THREE.Vector3(5.6, 1.5, -3.3); let yaw = 0, pitch = 0; const eye = {h: 1.5};
 const look = (p, t) => { pos.set(...p); const d = new THREE.Vector3(...t).sub(pos); yaw = Math.atan2(-d.x, -d.z); pitch = Math.atan2(d.y, Math.hypot(d.x, d.z)); eye.h = p[1]; };
 const orbit = new OrbitControls(cam, canvas); orbit.enabled = false; orbit.enableDamping = true; orbit.target.set(0, .65, 0); orbit.minDistance = 2.6; orbit.maxDistance = 13; orbit.maxPolarAngle = 1.53; orbit.enablePan = false;
-const V = {'Front left': [[5.3, 1.25, -3.1], [.5, .6, 0]], 'Front': [[5.9, .95, 1.1], [.6, .65, 0]], 'Side': [[.2, 1.2, -5.8], [0, .65, 0]], 'Rear left': [[-5.2, 1.35, -2.9], [-.4, .62, 0]], 'Rear': [[-5.6, 1.15, 1.6], [-.5, .65, 0]], 'Wheel': [[-2.35, .72, -2.5], [-1.3, .4, -.85]], 'Headlight': [[3.2, .95, -1.65], [1.85, .66, -.5]], 'Driver seat': [[-.27, 1.115, .37], [2, .80, .27]]};
+const V = {'Front left': [[5.3, 1.25, -3.1], [.5, .6, 0]], 'Front': [[5.9, .95, 1.1], [.6, .65, 0]], 'Side': [[.2, 1.2, -5.8], [0, .65, 0]], 'Rear left': [[-5.2, 1.35, -2.9], [-.4, .62, 0]], 'Rear': [[-5.6, 1.15, 1.6], [-.5, .65, 0]], 'Wheel': [[-2.35, .72, -2.5], [-1.3, .4, -.85]], 'Headlight': [[3.2, .95, -1.65], [1.85, .66, -.5]], 'Engine': [[3.0, 1.62, .42], [1.38, .8, .02]], 'Driver seat': [[-.27, 1.115, .37], [2, .80, .27]]};
 const lim = () => coarse && innerWidth < innerHeight;
-const goto = k => { const [p, t] = V[k]; sitting = k === 'Driver seat'; if (mode === 'orbit') setMode('walk'); const q = [...p]; if (lim() && !sitting && !/Wheel|Head/.test(k)) { q[0] *= 1.35; q[2] *= 1.35; } look(q, t); };
+const goto = k => { const [p, t] = V[k]; sitting = k === 'Driver seat'; if (k === 'Engine') setHood(1); if (sitting) setHood(0); if (mode === 'orbit') setMode('walk'); const q = [...p]; if (lim() && !sitting && !/Wheel|Head|Eng/.test(k)) { q[0] *= 1.35; q[2] *= 1.35; } look(q, t); };
 const setMode = m => { mode = m; orbit.enabled = m === 'orbit'; $('bmode').setAttribute('aria-pressed', m === 'orbit'); $('stick').classList.toggle('on', m === 'walk'); if (m === 'orbit') { sitting = false; if (Math.hypot(cam.position.x, cam.position.z) < 3) cam.position.set(5.3, 1.4, -3.1); } else { const p = cam.position; look([p.x, Math.min(1.75, Math.max(.6, p.y)), p.z], [0, .65, 0]); } hint(); };
-const hint = () => { const h = $('hint'); h.textContent = mode === 'orbit' ? (coarse ? 'Drag to spin round the car, pinch to zoom' : 'Drag to spin round the car, scroll to zoom') : (coarse ? 'Thumb stick to walk, drag to look. Tap a door to open it' : 'W A S D to walk, drag to look, C to crouch. Click a door to open it'); h.style.opacity = 1; clearTimeout(hint.t); hint.t = setTimeout(() => h.style.opacity = 0, 6500); };
+const hint = () => { const h = $('hint'); h.textContent = mode === 'orbit' ? (coarse ? 'Drag to spin round the car, pinch to zoom' : 'Drag to spin round the car, scroll to zoom') : (coarse ? 'Thumb stick to walk, drag to look. Tap a door or the bonnet to open it' : 'W A S D to walk, drag to look, C to crouch. Click a door or the bonnet to open it'); h.style.opacity = 1; clearTimeout(hint.t); hint.t = setTimeout(() => h.style.opacity = 0, 6500); };
 goto('Front left');
 
 // ---------- input
@@ -139,7 +144,7 @@ addEventListener('keyup', e => keys[e.code] = 0); addEventListener('blur', () =>
 let drag = null; const ray = new THREE.Raycaster();
 canvas.addEventListener('pointerdown', e => { canvas.focus({preventScroll: true}); if (drag) return; drag = {id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now()}; if (mode === 'walk') canvas.setPointerCapture(e.pointerId); $('views').hidden = true; $('bviews').setAttribute('aria-expanded', false); });
 canvas.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; if (mode === 'walk') { const k = coarse ? .0052 : .0034; yaw += (e.clientX - drag.x) * k; pitch = Math.max(-1.35, Math.min(1.25, pitch + (e.clientY - drag.y) * k)); } drag.x = e.clientX; drag.y = e.clientY; });
-const up = e => { if (!drag || drag.id !== e.pointerId) return; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 7 && performance.now() - drag.t < 450) { ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); const h = ray.intersectObject(car, true)[0]; let o = h?.object; while (o && !/^DOOR_/.test(o.name)) o = o.parent; if (o) setDoors(wantDoor ? 0 : 1); } drag = null; };
+const up = e => { if (!drag || drag.id !== e.pointerId) return; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 7 && performance.now() - drag.t < 450) { ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); const h = ray.intersectObject(car, true)[0]; let o = h?.object; while (o && !/^DOOR_/.test(o.name)) o = o.parent; if (o) setDoors(wantDoor ? 0 : 1); else { let q = h?.object; const eng = /^Engine|HoodPad|PaintInner/.test(q?.material?.name || ''); while (q && q !== hood) q = q.parent; if (q || eng) setHood(wantHood ? 0 : 1); } } drag = null; };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => drag = null);
 const st = $('stick'), kn = st.firstElementChild; const stm = e => { const r = st.getBoundingClientRect(); let x = (e.clientX - r.left - 58) / 42, y = (e.clientY - r.top - 58) / 42; const l = Math.max(1, Math.hypot(x, y)); x /= l; y /= l; mv.x = x; mv.y = -y; kn.style.transform = `translate(${x * 36}px,${y * 36}px)`; };
 st.addEventListener('pointerdown', e => { st.setPointerCapture(e.pointerId); stm(e); }); st.addEventListener('pointermove', e => { if (st.hasPointerCapture(e.pointerId)) stm(e); }); const stu = () => { mv.x = mv.y = 0; kn.style.transform = ''; }; st.addEventListener('pointerup', stu); st.addEventListener('pointercancel', stu);
@@ -147,8 +152,8 @@ st.addEventListener('pointerdown', e => { st.setPointerCapture(e.pointerId); stm
 // ---------- UI
 for (const k in V) { const b = document.createElement('button'); b.textContent = k; b.onclick = () => { goto(k); $('views').hidden = true; $('bviews').setAttribute('aria-expanded', false); }; $('views').append(b); }
 $('bviews').onclick = () => { const h = $('views').hidden = !$('views').hidden; $('bviews').setAttribute('aria-expanded', !h); };
-$('bmode').onclick = () => setMode(mode === 'orbit' ? 'walk' : 'orbit'); $('bdoors').onclick = () => setDoors(wantDoor ? 0 : 1); $('blights').onclick = () => setLights(!lightsOn);
-const G = $('gal'), GS = G.querySelector('.s'); const stills = [['hero', 'Front three-quarter, lights on'], ['front', 'Front'], ['side', 'Side'], ['rear', 'Rear three-quarter, lights on'], ['rear2', 'Rear, into the sun'], ['nose', 'Nose and headlight'], ['lamp', 'Tail light'], ['cab', 'Cabin'], ['high', 'On the grid']];
+$('bmode').onclick = () => setMode(mode === 'orbit' ? 'walk' : 'orbit'); $('bdoors').onclick = () => setDoors(wantDoor ? 0 : 1); $('bhood').onclick = () => setHood(wantHood ? 0 : 1); $('blights').onclick = () => setLights(!lightsOn);
+const G = $('gal'), GS = G.querySelector('.s'); const stills = [['hero', 'Front three-quarter, lights on'], ['front', 'Front'], ['side', 'Side'], ['rear', 'Rear three-quarter, lights on'], ['rear2', 'Rear, into the sun'], ['bay', 'Engine bay'], ['hoodup', 'Bonnet up'], ['nose', 'Nose and headlight'], ['lamp', 'Tail light'], ['cab', 'Cabin'], ['high', 'On the grid']];
 $('bstills').onclick = () => { if (!GS.children.length) for (const [f, a] of stills) { const g = document.createElement('figure'), i = new Image(); i.src = `stills/${f}.jpg`; i.alt = a; i.loading = 'lazy'; g.append(i); GS.append(g); } G.hidden = false; $('gx').focus(); };
 $('gx').onclick = () => { G.hidden = true; }; const gs = d => GS.scrollBy({left: d * GS.clientWidth, behavior: 'smooth'}); $('gp').onclick = () => gs(-1); $('gn').onclick = () => gs(1);
 
@@ -168,6 +173,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (!G.hidden || document.hidden) { last = now; return; }
   const dt = Math.min(.05, (now - last) / 1000); const raw = now - last; last = now;
   if (Math.abs(door - wantDoor) > .001) { door += (wantDoor - door) * (1 - Math.exp(-dt * 5)); if (Math.abs(door - wantDoor) < .002) door = wantDoor; for (const k in doors) { dq.setFromAxisAngle(up_, (k === 'L' ? -1 : 1) * door * 1.02); doors[k].quaternion.copy(dq).multiply(base[k]); } R.shadowMap.needsUpdate = true; }
+  if (Math.abs(hoodK - wantHood) > .0005) { hoodK += (wantHood - hoodK) * (1 - Math.exp(-dt * 3.6)); if (Math.abs(hoodK - wantHood) < .002) hoodK = wantHood; poseHood(hoodK); R.shadowMap.needsUpdate = true; }
   cabin.intensity += ((door > .2 || sitting ? 1.5 : 0) - cabin.intensity) * .08;
   if (mode === 'walk') {
     let x = mv.x + ((keys.KeyD || keys.ArrowRight || 0) - (keys.KeyA || keys.ArrowLeft || 0)), y = mv.y + ((keys.KeyW || keys.ArrowUp || 0) - (keys.KeyS || keys.ArrowDown || 0)); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
@@ -180,4 +186,4 @@ function frame(now) {
   if (++fr > 30 && raw > 30 && raw < 400) { if (++slow > 40 && dpr > .8) { dpr = Math.max(.8, dpr * .82); slow = 0; size(); if (dpr < 1.05) bloom.enabled = false; } } else if (slow > 0) slow -= .5;
 }
 $('stick').classList.toggle('on', true); hint(); R.shadowMap.needsUpdate = true; requestAnimationFrame(t => { frame(t); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 800); });
-window.__m2 = {goto, setDoors, setLights, setMode, R, scene, cam, keys, pos: () => pos.toArray()};
+window.__m2 = {goto, setDoors, setHood, setLights, setMode, R, scene, cam, keys, pos: () => pos.toArray()};

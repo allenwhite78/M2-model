@@ -6,6 +6,7 @@ obs=[o for o in bpy.data.objects if o.type=='MESH']; bpy.context.view_layer.upda
 VV=[];FF=[];n=0
 for o in obs:
     if any(k in o.data.materials[0].name for k in('Glass',)) : continue
+    if o.name.split('.')[0] in('hood','hoodframe','hoodpad'): continue
     M=np.array(o.matrix_world); v=np.empty(len(o.data.vertices)*3); o.data.vertices.foreach_get('co',v); v=v.reshape(-1,3)@M[:3,:3].T+M[:3,3]; VV.append(v)
     FF+=[[i+n for i in p.vertices] for p in o.data.polygons]; n+=len(v)
 g=len(FF); VV.append(np.array([[-9,-9,0],[9,-9,0],[9,9,0],[-9,9,0]],float)); FF.append([n,n+1,n+2,n+3])
