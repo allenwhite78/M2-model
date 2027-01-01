@@ -1,6 +1,6 @@
 # M2 Competition: A11 WHX
 
-A walk-around 3D BMW M2 Competition (F87) on a race grid at golden hour. The body was modelled in Blender from 16 photos of the real car.
+A walk-around 3D BMW M2 Competition (F87) on a race grid at golden hour. The body was modelled in Blender from  photos of the real car.
 
 ## Run it
 
