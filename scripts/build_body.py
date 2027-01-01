@@ -47,8 +47,11 @@ sideP=lambda xz:Polygon([(-x,z) for x,z in xz]).buffer(0)
 # ---------- outlines
 dlo=smooth_closed([(-x,z) for x,z in [(.549,.979),(.472,1.046),(.373,1.121),(.26,1.191),(.156,1.242),(.04,1.286),(-.089,1.318),(-.253,1.342),(-.432,1.354),(-.615,1.354),(-.739,1.345),(-.88,1.326),(-.96,1.306),(-1.059,1.275),(-1.166,1.223),(-1.254,1.165),(-1.309,1.123),(-1.327,1.102),(-1.318,1.078),(-1.290,1.052),(-1.262,1.038),(-1.21,1.028)]],140,closed=False)
 DLO=Polygon(np.vstack([dlo,[(.939,1.018),(.676,1.007),(.527,1.000),(.2,.980),(-.2,.957),(-.606,.931)]])).buffer(0)
-arF=Polygon([(-1.33+.405*math.cos(t),.325+.374*math.sin(t)) for t in np.linspace(-1.2,math.pi+1.2,90)])
-arR=Polygon([(1.36+.392*math.cos(t),.325+.386*math.sin(t)) for t in np.linspace(-1.2,math.pi+1.2,90)])
+# wheel arches, averaged from rays through photos 0020/0011/0019 (front) and 0001/0009 (rear)
+def archP(xz):
+    q=smooth_closed(np.array([(-x,z) for x,z in xz]),80,s=1e-4,closed=False) if len(xz)<60 else xz; q=np.asarray(q); return Polygon([(q[0][0],-.2),*map(tuple,q),(q[-1][0],-.2)]).buffer(0)
+arF=archP([(.985,.215),(.972,.245),(.957,.285),(.951,.335),(.955,.395),(.969,.455),(.993,.512),(1.030,.562),(1.083,.611),(1.145,.653),(1.205,.685),(1.26,.706),(1.32,.717),(1.38,.716),(1.435,.702),(1.49,.674),(1.541,.634),(1.584,.585),(1.620,.525),(1.650,.455),(1.674,.380),(1.688,.310),(1.694,.240),(1.696,.20)])
+arR=archP([(-.980,.215),(-.972,.265),(-.972,.330),(-.982,.402),(-1.007,.472),(-1.043,.538),(-1.090,.596),(-1.148,.645),(-1.21,.683),(-1.28,.706),(-1.345,.715),(-1.415,.709),(-1.485,.689),(-1.557,.650),(-1.612,.600),(-1.657,.537),(-1.695,.463),(-1.716,.385),(-1.725,.325),(-1.728,.260),(-1.728,.215)])
 door=sideP([(.606,.931),(.647,.893),(.680,.859),(.706,.820),(.7165,.763),(.7195,.65),(.713,.503),(.694,.387),(.677,.320),(.304,.3155),(-.152,.320),(-.474,.330),(-.504,.394),(-.535,.514),(-.582,.656),(-.598,.764),(-.600,.845),(-.598,.905),(-.573,.951),(-.527,1.000),(-.2,.980),(.2,.957)])
 door=Polygon(corner_smooth(np.array(door.exterior.coords)[:-1],.012))
 Hh=T['headlight'];Hc=Hh.mean(0); g2=T['hoodgap2']; g1=T['hoodgap']
@@ -230,10 +233,10 @@ def frit(pol,t,fr,w,name):
 frit(wsi.buffer(-.001),.030,fW,(.2,1.7),'fritW'); frit(RG,.038,fG,(1.4,2.4),'fritR')
 R_=piece(RG,fG,'glassB','GlassTint',SG,w=(1.4,2.4),g=.0015); nrm(R_,offset=.01); add(R_)
 # arches: lips + liners
-for ar,xc,nm in((arF,1.33,'F'),(arR,-1.36,'R')):
+for ar,xc,nm in((arF,1.322,'F'),(arR,-1.350,'R')):
     e=np.array(ar.exterior.coords)[:-1]; e=e[(e[:,1]>(.21 if nm=='F' else .27))]; o=np.argsort(np.arctan2(e[:,1]-.1,e[:,0]+xc)); e=e[o]; w=SK.hit(e,fL); p3=fL.back(e,w-.0005)
     add(ribbon(p3,(0,-.028,0),'lip%s_L'%nm,'Paint',closed=False),True)
-    a=np.linspace(-.25,math.pi+.25,48); q=np.array([(xc+.415*math.cos(t),(.79 if nm=='F' else .85),.335+.40*math.sin(t)) for t in a]); add(ribbon(q,(0,-.36,0),'liner%s_L'%nm,'Dark',closed=False),True)
+    a=np.linspace(-.25,math.pi+.25,48); q=np.array([(xc+.392*math.cos(t),(.79 if nm=='F' else .85),.335+.397*math.sin(t)) for t in a]); add(ribbon(q,(0,-.36,0),'liner%s_L'%nm,'Dark',closed=False),True)
     vv=[(xc,.50,.335)]+[(x,.50,z) for x,_,z in q]; add(mk('lback%s_L'%nm,vv,[[0,i,i+1] for i in range(1,len(q))],'Dark'),True)
 DOOR=[DR,GF,TR,tB]
 import pickle

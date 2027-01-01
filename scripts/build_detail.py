@@ -1,6 +1,6 @@
 # ================= inner faces dark
 def arch(c):
-    return c.z>.15 and abs(c.y)>.6 and (abs(math.hypot((c.x-1.33)/.405,(c.z-.325)/.374)-1)<.035 or abs(math.hypot((c.x+1.36)/.392,(c.z-.325)/.386)-1)<.035)
+    return c.z>.15 and abs(c.y)>.6 and min(arF.exterior.distance(Point(-c.x,c.z)),arR.exterior.distance(Point(-c.x,c.z)))<.014
 def inner(o,mat='Headliner'):
     me=o.data; me.materials.append(M(mat)); k=len(me.materials)-1; Vv=verts(o)
     me.materials.append(M('Gap')); g=k+1; wall=(o.name!='door_L'); vd=[SK.normal(v_)[1] for v_ in Vv]
@@ -128,7 +128,7 @@ def wiper(y0,y1,piv):
     pts=np.array(pts); g.append(tube(pts,.0075,'wip','WiperBlack',6,flat=.8)); g.append(tube(pts[2:-2]+[0,0,.008],.005,'wip','WiperBlack',6)); mid=pts[7]+[0,0,.014]; pv=np.array(piv); arm_p=smooth_closed(np.array([pv,pv*.72+mid*.28+[.018,0,.012],pv*.4+mid*.6+[.010,0,.010],mid]),14,closed=False); g.append(tube(arm_p,np.linspace(.013,.007,14),'wip','WiperBlack',8,flat=.55)); g.append(rbox(tuple(pv),(.035,.035,.022),.008,'wip','WiperBlack')); return join(g,'wiper')
 add(wiper(-.54,.06,(.775,-.60,.985))); add(wiper(.12,.63,(.800,.02,1.016)))
 # ---------------- wheels
-R_=.2535
+R_=.2655 # measured from 0001 / 0009
 def wn(pts):
     out=[]
     for x,y in pts:
@@ -156,11 +156,11 @@ def wheel(name,TR_,TW,disc_r,cal_ang):
     G_.append(plate(Point(0,0).buffer(.078),fr,lambda v:np.full(len(v),-.062),.03,'w','AlloyBlack'))
     for k in range(5):
         t=math.radians(-73+72*k); b=lathe([(.0085,-.02),(.0085,-.002),(.007,0),(.004,0),(.004,-.006),(0,-.006)],'w','BoltBlack',6*4); v=verts(b); setv(b,v+[.056*math.cos(t),-.044,.056*math.sin(t)]); G_.append(b)
-    G_.append(lathe([(R_+.0045,-.012),(R_+.0045,-.004),(R_+.001,-.0045),(R_-.004,-.009),(R_*.955,-.020),(R_*.90,-.034),(R_*.885,-.10),(R_*.90,-.16),(R_*.955,-TW+.01),(R_+.003,-TW)],'w','AlloyBlack',96))
+    G_.append(lathe([(R_+.0040,-.012),(R_+.0040,-.003),(R_+.001,-.0045),(R_-.004,-.009),(R_*.955,-.020),(R_*.90,-.034),(R_*.885,-.10),(R_*.90,-.16),(R_*.955,-TW+.01),(R_+.003,-TW)],'w','AlloyBlack',96))
     cap=disk((0,-.0305,0),fr,.034,'w','BadgeWheel'); uvmap(cap,lambda V_:np.c_[fr.to(V_)/(2*.034*1.03)+.5]); G_.append(cap); G_.append(lathe([(.036,-.05),(.036,-.032),(.0345,-.030),(.033,-.0304)],'w','Chrome',48))
     vs=rbox((-.178,-.045,.115),(.009,.03,.009),.004,'w','Silver'); G_.append(vs)
     # tyre
-    b=R_+.003; H_=TR_-b; pf=[(b,-.014),(b+.004,-.004),(b+.012,.0005),(b+.30*H_,.006),(b+.52*H_,.0075),(b+.72*H_,.004),(b+.88*H_,-.006),(TR_-.006,-.016),(TR_-.001,-.027)]
+    b=R_+.0025; H_=TR_-b; pf=[(b,-.014),(b+.004,-.004),(b+.012,.0005),(b+.30*H_,.006),(b+.52*H_,.0075),(b+.72*H_,.004),(b+.88*H_,-.006),(TR_-.006,-.016),(TR_-.001,-.027)]
     gr=[.055,.095,.150,.190] ; tr_=[]; wx=TW
     for g_ in gr: q=g_/.245*TW; tr_+=[(TR_,-(q-.0045)),(TR_-.0065,-(q-.0035)),(TR_-.0065,-(q+.0035)),(TR_,-(q+.0045))]
     pf2=pf+tr_+[(r,-TW-h) for r,h in pf[::-1]]
@@ -185,7 +185,7 @@ WH=[]
 for nm,xc,TR_,TW,yo,dr,ang in(('wheelF_L',1.3465,.327,.232,.888,.198,195 if 1 else 0),('wheelR_L',-1.3465,.334,.250,.915,.190,-15)):
     # frame u=-x : angle measured in (u,v)
     for o in wheel(nm,TR_,TW,dr,-15 if 'F' in nm else 180+15):
-        setv(o,verts(o)+[xc,yo-.0075,TR_]); WH.append(o)
+        setv(o,verts(o)+[xc,yo-.0025,TR_]); WH.append(o)
 for o in list(WH): WH.append(mirror(o))
 # mirrored caliper text reads backwards -> drop on right side
 exec(open('work/build_interior.py').read())
