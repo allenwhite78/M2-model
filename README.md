@@ -40,3 +40,7 @@ The scripts use absolute paths under `/home/claude/m2`, so change those before r
 - Sky: "Spruit Sunrise" from Poly Haven (CC0), taken from the three.js examples
 - three.js (MIT), meshoptimizer (MIT)
 - Badge, tail light and engine bay textures come from photos of the car. BMW, the roundel and M are trademarks of BMW AG. This is a personal project, not connected with BMW. Trackside brands are invented.
+
+## Licence
+
+All rights reserved. You can look, but please ask before using any of it. See [LICENSE](LICENSE).
